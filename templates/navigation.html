@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Leaflet & Routing Assets -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+<style>
+#map{
+    height:500px;
+    border-radius:15px;
+    margin-top:20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.search-box{
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(15px);
+    padding: 30px; /* Increased from 20px */
+    border-radius: 15px;
+    margin-bottom: 30px;
+}
+
+input[type="text"]{
+    padding: 14px 20px; /* Increased padding */
+    border-radius: 10px;
+    border: none;
+    width: 350px; /* Wider */
+    background: rgba(255,255,255,0.9);
+    font-size: 17px; /* Increased font */
+}
+
+button{
+    padding: 14px 25px; /* Increased padding */
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(to right, #00c6ff, #0072ff);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    font-size: 17px; /* Increased font */
+}
+
+button:hover{
+    opacity: 0.9;
+}
+</style>
+
+<h2>🗺 EV Charging Station Map</h2>
+
+<div class="search-box" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+    <div style="flex: 1; min-width: 500px;">
+        <form method="GET" style="display:inline-block; margin-right:15px;">
+            <input type="text" name="city" placeholder="Enter city (Delhi, Mumbai...)">
+            <button type="submit">🔍 Search City</button>
+        </form>
+        <button onclick="getLocation()">📍 Use My Current Location</button>
+    </div>
+
+    {% if lat or city %}
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="?lat={{ lat }}&lon={{ lon }}&city={{ city|urlencode }}&show_stations=true" style="color: #00c6ff; text-decoration: none; font-weight: bold; border: 1px solid #00c6ff; padding: 5px 15px; border-radius: 6px; white-space: nowrap;">🗺️ Show nearby stations</a>
+            
+            {% if request.GET.show_route == 'true' %}
+                <a href="?lat={{ lat }}&lon={{ lon }}&city={{ city|urlencode }}&show_stations=true" style="color: #ff8800; text-decoration: none; font-weight: bold; border: 1px solid #ff8800; padding: 5px 15px; border-radius: 6px; white-space: nowrap;">⬅ Back to Stations</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <button onclick="getLocation()" style="color: #00c6ff; background: transparent; font-weight: bold; border: 1px solid #00c6ff; padding: 5px 15px; border-radius: 6px; white-space: nowrap; cursor: pointer;">🗺️ Show nearby stations</button>
+    {% endif %}
+</div>
+
+{% if request.GET.city or request.GET.lat or request.GET.show_stations == 'true' %}
+<div id="map"></div>
+
+<script>
+    // Safe coordinate parsing
+    var lat = parseFloat("{{ lat|default:0 }}");
+    var lon = parseFloat("{{ lon|default:0 }}");
+
+    if (!lat || !lon) {
+        // Fallback to a default center (e.g., center of India) if data is missing
+        lat = 20.5937;
+        lon = 78.9629;
+    }
+
+    var map = L.map('map').setView([lat, lon], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:19
+    }).addTo(map);
+
+    var vehicleIcon = L.icon({
+        iconUrl: "https://cdn-icons-png.flaticon.com/512/744/744465.png",
+        iconSize: [40, 40]
+    });
+
+    var chargingIcon = L.icon({
+        iconUrl: "https://cdn-icons-png.flaticon.com/512/3553/3553198.png",
+        iconSize: [40, 40]
+    });
+
+    // 1. ADD ALL STATIONS ALWAYS
+    console.log("Adding stations to map:", {{ stations|length }});
+    {% for s in stations %}
+        {% with s_lat=s.latitude|default:s.lat s_lon=s.longitude|default:s.lon %}
+        {% if s_lat is not None and s_lon is not None %}
+        L.marker([{{ s_lat }}, {{ s_lon }}], {
+            icon: chargingIcon,
+            title: "{{ s.name|escapejs }}"
+        })
+            .addTo(map)
+            .bindPopup(
+                "⚡ <b>{{ s.name|escapejs }}</b><br>"
+                + "Power: {{ s.power_kw }} kW<br>"
+                + "Slots: {{ s.available_slots }}<br>"
+                + "<a href='?lat={{ lat }}&lon={{ lon }}&dest_lat={{ s_lat }}&dest_lon={{ s_lon }}&dest_name={{ s.name|urlencode }}&show_route=true' style='color:#00c6ff; font-weight:bold;'>🗺️ Show Route</a>"
+            );
+        {% endif %}
+        {% endwith %}
+    {% endfor %}
+
+    // 2. ADD VEHICLE MARKER
+    L.marker([{{ lat }}, {{ lon }}], {icon: vehicleIcon})
+        .addTo(map)
+        .bindPopup("🚗 <b>Your Vehicle</b>")
+        .openPopup();
+
+    // 3. SHOW ROUTE ONLY IF EXPLICITLY REQUESTED
+    {% if request.GET.show_route == 'true' %}
+        var dLat, dLon, dName;
+        
+        // Use coordinates from URL (highest priority) or from booking
+        {% if request.GET.dest_lat and request.GET.dest_lon %}
+            dLat = parseFloat("{{ request.GET.dest_lat }}");
+            dLon = parseFloat("{{ request.GET.dest_lon }}");
+            dName = "{{ request.GET.dest_name|escapejs|default:'Selected Station' }}";
+        {% elif booking %}
+            dLat = parseFloat("{{ booking.latitude|default:0 }}");
+            dLon = parseFloat("{{ booking.longitude|default:0 }}");
+            dName = "{{ booking.station|escapejs|default:'Booked Station' }}";
+        {% endif %}
+
+        if (dLat && dLon) {
+            L.Routing.control({
+                waypoints: [
+                    L.latLng({{ lat }}, {{ lon }}),
+                    L.latLng(dLat, dLon)
+                ],
+                lineOptions: {
+                    styles: [{color: 'darkblue', opacity: 0.9, weight: 7}]
+                },
+                createMarker: function(i, wp, nWps) {
+                    if (i === 0) {
+                        return L.marker(wp.latLng, {icon: vehicleIcon}).bindPopup("🚗 Starting Point");
+                    } else if (i === nWps - 1) {
+                        return L.marker(wp.latLng, {icon: chargingIcon}).bindPopup("🏁 Destination: <b>" + dName + "</b>").openPopup();
+                    }
+                },
+                show: false,
+                routeWhileDragging: false,
+                addWaypoints: false
+            }).addTo(map);
+        }
+    {% endif %}
+
+</script>
+{% endif %}
+
+
+<script>
+function getLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            window.location.href = "/navigation/?lat=" + lat + "&lon=" + lon;
+        });
+    } else {
+        alert("Geolocation not supported");
+    }
+}
+</script>
+{% endblock %}

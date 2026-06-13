@@ -1,0 +1,468 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+/* CSS unchanged */
+body { margin:0; font-family:'Segoe UI',sans-serif; background:linear-gradient(135deg,#0f2027,#203a43,#2c5364); color:white; padding:40px; }
+.container { max-width: 1100px; margin: 0 auto; } /* Increased from 900px */
+.grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px; }
+@media (max-width: 768px) { .grid-layout { grid-template-columns: 1fr; } }
+.card { background:rgba(255,255,255,0.08); backdrop-filter:blur(15px); padding:35px; border-radius:20px; box-shadow:0 12px 40px rgba(0,0,0,0.4); transition: transform 0.3s ease; height: 100%; box-sizing: border-box;}
+.card:hover { transform: translateY(-5px); }
+.card h3 { margin-top:0; text-align: center; font-size: 24px; color: #00ff88; }
+.battery-circle { width:180px; height:180px; border-radius:50%; background:conic-gradient({% if battery_soc > 20 %}#00ff88{% else %}#ff4d4d{% endif %} {{ battery_soc }}%, rgba(255,255,255,0.1) {{ battery_soc }}%); display:flex; align-items:center; justify-content:center; margin:0 auto 20px auto; }
+.battery-inner { width:140px; height:140px; background:#0f2027; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:38px; font-weight:bold; }
+.nav-btn { display:block; padding:15px 25px; background:linear-gradient(to right,#00f260,#0575e6); border-radius:10px; color:white; text-decoration:none; font-weight:bold; text-align:center; border:none; cursor:pointer; width:100%; font-size:18px; margin-top: 20px; }
+.nav-btn:hover { opacity: 0.9; }
+input[type="text"], input[type="date"], select { width: 100%; padding: 15px; border-radius: 10px; border: none; margin-bottom: 20px; box-sizing: border-box; background: rgba(255,255,255,0.9); font-size:17px; color:#333; }
+</style>
+
+
+<div class="container" id="main-content-container">
+
+    <div class="grid-layout">
+        <!-- COLUMN 1: LOCATION -->
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
+            <div>
+                <h3>📍 Your Location</h3>
+                {% if lat and lon %}
+                    <div style="text-align:center; margin: 25px 0; font-size:22px; color: #00ff88; font-weight:bold; letter-spacing:1px;">
+                        {{ city }}
+                    </div>
+                {% else %}
+                    <div style="text-align:center; margin: 25px 0; font-size:18px; color: #ffc107;">
+                        ⚠ Location Required for Journey Planning
+                    </div>
+                {% endif %}
+            </div>
+
+            <form method="GET" style="text-align:center;" id="location-form">
+                <input type="text" name="city" id="city-input" placeholder="Enter city (e.g. Mumbai)" value="{% if city != 'Current GPS Location' %}{{ city }}{% endif %}">
+                <input type="hidden" name="lat" id="lat-input" value="{{ lat|default:'' }}">
+                <input type="hidden" name="lon" id="lon-input" value="{{ lon|default:'' }}">
+                
+                <button type="submit" class="nav-btn" style="margin-top: 0; margin-bottom: 10px; background:rgba(255,255,255,0.2); color:white;" onclick="document.getElementById('lat-input').value=''; document.getElementById('lon-input').value='';">✏️ Set Location Manually</button>
+                <button type="button" id="gps-btn" class="nav-btn" style="margin-top: 0;">📍 Auto-Detect GPS</button>
+            </form>
+        </div>
+
+        <!-- COLUMN 2: BATTERY (ALWAYS ON) -->
+        <div class="card" id="battery-status-card" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
+            <div>
+                <h3>🔋 Current Battery</h3>
+                <div class="battery-circle">
+                    <div class="battery-inner">{{ battery_soc }}%</div>
+                </div>
+            </div>
+            <div style="text-align: center; padding: 15px; border-radius: 8px; font-size: 18px; {% if battery_soc > 20 %}background: rgba(0, 255, 136, 0.1); border: 1px solid #00ff88; color: #00ff88;{% else %}background: rgba(255, 77, 77, 0.1); border: 1px solid #ff4d4d; color: #ff4d4d;{% endif %}">
+                {% if battery_soc > 20 %}
+                    <strong>✅ Status: OK</strong>
+                {% else %}
+                    <strong style="font-size: 20px;">⚠ Warning: Charge Needed!</strong>
+                {% endif %}
+            </div>
+        </div>
+    </div> <!-- END GRID LAYOUT -->
+
+    <!-- ONLY SHOW JOURNEY PLANNERS IF LOCATION IS SET -->
+    {% if lat and lon %}
+        
+        <!-- TRAVEL INTENT CARD (Step 2) -->
+        {% if battery_soc > 20 %}
+        <div class="grid-layout">
+            <div class="card" id="travel-intent-card" style="margin-bottom: 0; height:auto;">
+                <h3>🗺 Planning a Trip?</h3>
+                <p style="text-align:center; color:#ccc; margin-bottom:20px;">Do you want to travel from your current location?</p>
+                
+                <form method="GET">
+                    <input type="hidden" name="city" value="{{ city }}">
+                    <input type="hidden" name="lat" value="{{ lat|default:'' }}">
+                    <input type="hidden" name="lon" value="{{ lon|default:'' }}">
+                    <input type="text" name="destination" placeholder="Enter Destination City..." value="{{ request.GET.destination|default:'' }}" required>
+                    <button type="submit" class="nav-btn">🔍 Check Destination Reachability</button>
+                </form>
+
+                {% if destination %}
+                    <div style="margin-top: 25px; padding: 20px; border-radius: 12px; background: rgba(0,0,0,0.3); border-left: 4px solid {% if can_reach %}#00ff88{% else %}#ff4d4d{% endif %};">
+                        <h4 style="margin-top:0; color:white; font-size:18px;">Trip to {{ destination }}</h4>
+                        <p style="margin:10px 0; color:#ddd; font-size:18px;"><strong>Distance:</strong> {{ trip_distance }} km</p>
+                        <p style="margin:10px 0; color:#ddd; font-size:18px;"><strong>Required Battery:</strong> {{ required_battery }}%</p>
+                        
+                        <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
+                        
+                        {% if can_reach %}
+                            <p style="color: #00ff88; font-weight: bold; margin:0; font-size:16px;">✅ Safe to travel! You can reach the destination.</p>
+                        {% else %}
+                            <p style="color: #ff4d4d; font-weight: bold; margin:0; font-size:16px;">❌ Insufficient battery.</p>
+                            <p style="color: #ffc107; font-weight: bold; margin:10px 0 0 0; font-size:15px;">📍 You can safely travel up to {{ max_reachable_km|floatformat:0 }} km.</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="card" id="charge-nearby-card" style="margin-bottom: 0; height:auto; display:flex; flex-direction:column;">
+                <h3>⚡ Charge Nearby</h3>
+                <p style="text-align:center; color:#ccc; margin-bottom:20px;">Just looking to juice up right now? Find the best charging stations close to your current location without planning a full trip.</p>
+                <form method="GET" style="margin-top:auto;">
+                    <input type="hidden" name="city" value="{{ city }}">
+                    <input type="hidden" name="lat" value="{{ lat|default:'' }}">
+                    <input type="hidden" name="lon" value="{{ lon|default:'' }}">
+                    <input type="hidden" name="find_nearby" value="true">
+                    <button type="submit" class="nav-btn" style="background:linear-gradient(to right,#f12711,#f5af19);">🔎 Find Nearby Stations</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- LOW BATTERY / RESCUE STATIONS (Step 3) -->
+        {% if recommended_stations %}
+        <div class="card" id="rescue-stations-card" style="border: 1px solid #ffc107; margin-bottom: 25px; height:auto;">
+            <h3 style="color:#ffc107;">⚡ Recommended Charging Stations</h3>
+            <p style="text-align:center; color:#ccc; margin-bottom:20px;">Your battery limits your planned route. Please book a charging slot nearby to continue your journey safely.</p>
+            
+            <!-- FILTER BUTTONS -->
+            <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap; justify-content:center;">
+            <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap; justify-content:center;">
+                <button type="button" class="filter-btn" data-filter="all" style="background:#0575e6; color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">🌍 All Stations</button>
+                <button type="button" class="filter-btn" data-filter="slots" style="background:rgba(255,255,255,0.2); color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">🚗 Available Slots >= 2</button>
+                <button type="button" class="filter-btn" data-filter="noqueue" style="background:rgba(255,255,255,0.2); color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">⏳ No Queue</button>
+                <button type="button" class="filter-btn" data-filter="fast" style="background:rgba(255,255,255,0.2); color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">⚡ Fast Charge (>100kW)</button>
+            </div>
+            </div>
+            
+            <div id="stations-list">
+            {% for score, distance, station, reasons in recommended_stations %}
+            <div class="station-item" data-slots="{{ station.available_slots }}" data-queue="{{ station.queue_length }}" data-power="{{ station.power_kw }}" 
+                style="background:rgba(0,0,0,0.3); border-radius:10px; padding:15px; margin-bottom:15px;">
+                
+                <h4 style="margin-top:0; color:white;">{{ forloop.counter }}. {{ station.name }}</h4>
+                <p style="margin:5px 0; color:#ddd;">📍 Distance: {{ distance|floatformat:2 }} km</p>
+                <p style="margin:5px 0; color:#ddd;">⚡ Power: {{ station.power_kw }} kW | 🚗 Slots: {{ station.available_slots }} | ⏳ Queue: {{ station.queue_length }}</p>
+                <p style="margin:5px 0; color: #00ff88; font-size:13px;">🤖 <strong>Why:</strong> {{ reasons|join:", " }}</p>
+                
+                {% if not request.user.is_superuser %}
+                    {% if booking and booking.station == station.name %}
+                        <div style="margin-top:8px; padding:10px; background:rgba(0,255,136,0.15); border:1px solid #00ff88; border-radius:6px; font-size:14px; color:#00ff88; text-align:center; margin-bottom:10px;">
+                            <div style="margin-bottom:8px;">✅ Your slot: <strong>{{ booking.slot_time }}</strong> is active!</div>
+                            <a href="{% url 'cancel_slot' booking.id %}" style="display:inline-block; color:#ff4d4d; font-weight:bold; text-decoration:none; font-size:13px; background:rgba(255,77,77,0.1); padding:5px 12px; border-radius:4px; border:1px solid #ff4d4d;" onclick="return confirm('Are you sure you want to cancel this slot?')">❌ Cancel Slot</a>
+                        </div>
+                    {% endif %}
+                    <form method="POST" action="{% url 'book_slot' station.id %}" style="margin-top: 10px;"
+                          data-your-booked-slot="{% if booking and booking.station == station.name %}{{ booking.slot_time }}{% endif %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="station_name" value="{{ station.name }}">
+                        <input type="hidden" name="lat" value="{{ station.lat }}">
+                        <input type="hidden" name="lon" value="{{ station.lon }}">
+                        
+                        <div style="display:flex; gap:10px;">
+                            <input type="date" name="slot_date" required style="flex:1; padding:8px; border-radius:6px; border:none; margin-bottom:0;">
+                            <select name="slot_time" required style="flex:1; padding:8px; border-radius:6px; border:none;">
+                                <option value="">Select Time</option>
+                                <option value="7AM-8AM">7AM-8AM</option>
+                                <option value="8AM-9AM">8AM-9AM</option>
+                                <option value="9AM-10AM">9AM-10AM</option>
+                                <option value="10AM-11AM">10AM-11AM</option>
+                                <option value="11AM-12PM">11AM-12PM</option>
+                                <option value="12PM-1PM">12PM-1PM</option>
+                                <option value="1PM-2PM">1PM-2PM</option>
+                                <option value="2PM-3PM">2PM-3PM</option>
+                                <option value="3PM-4PM">3PM-4PM</option>
+                                <option value="4PM-5PM">4PM-5PM</option>
+                                <option value="5PM-6PM">5PM-6PM</option>
+                                <option value="6PM-7PM">6PM-7PM</option>
+                                <option value="7PM-8PM">7PM-8PM</option>
+                            </select>
+                        </div>
+                        <button type="submit" style="margin-top:10px; width:100%; padding:10px; border-radius:6px; background:#ffc107; color:black; border:none; font-weight:bold; cursor:pointer; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
+                            📅 Book Slot
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+            </div>
+        </div>
+        {% elif request.GET.find_nearby == 'true' %}
+        <div class="card" style="border: 1px solid #ff4d4d; margin-bottom: 25px; height:auto;">
+            <h3 style="color:#ff4d4d;">❌ No Stations Found</h3>
+            <p style="text-align:center; color:#ccc;">We couldn't find any charging stations in our database within 50km of <strong>{{ city }}</strong>. The dataset may be limited in this area. Try searching near a major city.</p>
+        </div>
+        {% endif %}
+        
+    {% endif %} <!-- End if location exists -->
+
+    <!-- Phase 4 (Req 6) JSON Payload -->
+    <script id="booked-slots-data" type="application/json">
+        {{ booked_slots_json|safe|default:"[]" }}
+    </script>
+</div>
+
+<!-- Script for Dashboard Interactivity & AJAX (Phase 2) -->
+<script>
+function initDashboardJS() {
+    const gpsBtn = document.getElementById('gps-btn');
+    if (gpsBtn) {
+        gpsBtn.addEventListener('click', function() {
+            if (navigator.geolocation) {
+                this.innerHTML = "⏳ Locating...";
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    document.getElementById('lat-input').value = position.coords.latitude;
+                    document.getElementById('lon-input').value = position.coords.longitude;
+                    document.getElementById('city-input').value = ""; 
+                    // Dispatch explicit submit event for the AJAX listener
+                    document.getElementById('location-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }, function(error) {
+                    alert("Error getting location. Please enter city manually.");
+                    document.getElementById('gps-btn').innerHTML = "📍 Auto-Detect GPS";
+                }, { timeout: 10000 });
+            } else {
+                alert("Geolocation is not supported by this browser.");
+            }
+        });
+    }
+
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const stations = document.querySelectorAll('.station-item');
+    
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterBtns.forEach(b => { b.style.background = 'rgba(255,255,255,0.2)'; b.style.color = 'white'; });
+            btn.style.background = '#0575e6';
+            
+            const filterType = btn.getAttribute('data-filter');
+            
+            stations.forEach(station => {
+                const slots = parseInt(station.getAttribute('data-slots'));
+                const queue = parseInt(station.getAttribute('data-queue'));
+                const power = parseInt(station.getAttribute('data-power'));
+                
+                let show = false;
+                if (filterType === 'all') show = true;
+                if (filterType === 'slots' && slots >= 2) show = true;
+                if (filterType === 'noqueue' && queue === 0) show = true;
+                if (filterType === 'fast' && power > 100) show = true;
+                
+                station.style.display = show ? 'block' : 'none';
+            });
+        });
+    });
+
+    // Booked Slots Disable Logic (Phase 4 Req 6)
+    const bookedSlotsDataEl = document.getElementById('booked-slots-data');
+    if (bookedSlotsDataEl) {
+        const bookedSlotsText = bookedSlotsDataEl.textContent.trim();
+        const bookedSlots = bookedSlotsText ? JSON.parse(bookedSlotsText) : [];
+        
+        document.querySelectorAll('form[action*="book_slot"]').forEach(form => {
+            const dateInput = form.querySelector('input[type="date"]');
+            const timeSelect = form.querySelector('select[name="slot_time"]');
+            const stationInput = form.querySelector('input[name="station_name"]');
+            
+            if (dateInput && timeSelect && stationInput) {
+                const stationName = stationInput.value;
+                // Also get this user's already booked time for this station
+                const yourBookedSlot = form.getAttribute('data-your-booked-slot') || '';
+
+                const updateAvailableSlots = () => {
+                    const selectedDate = dateInput.value;
+                    
+                    // Reset all options
+                    Array.from(timeSelect.options).forEach(opt => {
+                        if (opt.value) {
+                            opt.disabled = false;
+                            opt.text = opt.value;
+                        }
+                    });
+                    
+                    // Always mark user's own booked slot as unavailable
+                    if (yourBookedSlot) {
+                        Array.from(timeSelect.options).forEach(opt => {
+                            if (opt.value === yourBookedSlot) {
+                                opt.disabled = true;
+                                opt.text = opt.value + " (Your Booking)";
+                            }
+                        });
+                    }
+
+                    if (!selectedDate) return;
+                    
+                    // Find booked full slots for this station and date
+                    const fullSlots = bookedSlots.filter(b => b.station === stationName && b.slot_date === selectedDate)
+                                                 .map(b => b.slot_time);
+                    
+                    Array.from(timeSelect.options).forEach(opt => {
+                        if (fullSlots.includes(opt.value) && opt.value !== yourBookedSlot) {
+                            opt.disabled = true;
+                            opt.text = opt.value + " (Full)";
+                        }
+                    });
+                };
+                
+                dateInput.addEventListener('change', updateAvailableSlots);
+                updateAvailableSlots();
+            }
+        });
+    }
+}
+
+// Initial load
+initDashboardJS();
+
+// Global AJAX interceptor for GET forms (Search, Location, Reachability)
+document.addEventListener('submit', function(e) {
+    if (e.target.tagName === 'FORM' && e.target.method.toLowerCase() === 'get') {
+        e.preventDefault();
+        
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        let originalText = "Submit";
+        if (submitBtn) {
+            originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = "⏳ Loading...";
+            submitBtn.disabled = true;
+        }
+
+        const url = new URL(window.location.origin + window.location.pathname);
+        const formData = new FormData(e.target);
+        for (const [key, value] of formData) {
+            url.searchParams.append(key, value);
+        }
+        
+        // Push state so back/forward buttons work correctly (WITHOUT the ajax=true flag so refresh works normally)
+        window.history.pushState({}, '', url);
+
+        // Append the foolproof ajax parameter for the backend fetch
+        const fetchUrl = new URL(url);
+        fetchUrl.searchParams.append('ajax', 'true');
+
+        fetch(fetchUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Diff the new container
+                document.getElementById('main-content-container').innerHTML = doc.getElementById('main-content-container').innerHTML;
+                
+                // Re-bind listeners for freshly injected DOM elements
+                initDashboardJS();
+            })
+            .catch(err => {
+                console.error(err);
+                if (submitBtn) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            });
+    } else if (e.target.tagName === 'FORM' && e.target.method.toLowerCase() === 'post' && e.target.action.includes('book-slot')) {
+        e.preventDefault();
+        const form = e.target;
+        const submitBtn = form.querySelector('button[type="submit"]');
+        let originalText = "Submit";
+        if (submitBtn) {
+            originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = "⏳ Booking...";
+            submitBtn.disabled = true;
+        }
+
+        const formData = new FormData(form);
+        formData.append('ajax', 'true');
+
+        // Capture a stable reference to a wrapping parent BEFORE any mutation
+        const formContainer = form.parentNode;
+
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(res => {
+            // Try to parse JSON; if it fails, the backend returned HTML (not AJAX)
+            const contentType = res.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                // Backend didn't detect AJAX - show inline error
+                if (formContainer) {
+                    const errDiv = document.createElement('div');
+                    errDiv.style.cssText = 'margin-top:10px;padding:12px;border-radius:6px;background:rgba(255,77,77,0.2);color:#ff4d4d;border:1px solid #ff4d4d;font-weight:bold;text-align:center;';
+                    errDiv.textContent = '⚠️ Booking failed. Please try again.';
+                    form.replaceWith(errDiv);
+                }
+                return null;
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (!data) return;
+
+            // Give form a unique ID so buttons can find & restore it
+            const formId = 'bform-' + Date.now();
+            form.id = formId;
+
+            // Helper: remove result block and show form again
+            const restoreForm = `
+                (function(){
+                    var res=document.getElementById('br-${formId}');
+                    var frm=document.getElementById('${formId}');
+                    if(res) res.remove();
+                    if(frm){frm.style.display='';var btn=frm.querySelector('button[type=submit]');if(btn){btn.textContent='\uD83D\uDCC5 Book Slot';btn.disabled=false;}}
+                })()
+            `;
+
+            if (data.success) {
+                const navUrl = data.nav_url || '/navigation/';
+                const resultDiv = document.createElement('div');
+                resultDiv.id = 'br-' + formId;
+                resultDiv.className = 'booking-result';
+                resultDiv.innerHTML = `
+                    <div style="margin-top:10px; padding:15px; border-radius:6px; background:rgba(0,255,136,0.3); color:#00ff88; border:1px solid #00ff88; font-weight:bold; text-align:center; font-size:16px;">
+                        ✅ Slot Booked Successfully!
+                    </div>
+                    <div style="margin-top:10px; text-align:center; color:#ccc; font-size:14px;">❓ Do you want to open Navigation to the station?</div>
+                    <div style="display:flex; gap:10px; margin-top:10px;">
+                        <a href="${navUrl}" style="flex:1;display:block;padding:10px;border-radius:6px;background:linear-gradient(to right,#00f260,#0575e6);color:white;text-align:center;text-decoration:none;font-weight:bold;">
+                            🗺️ Yes, Navigate
+                        </a>
+                        <button onclick="${restoreForm.trim()}" style="flex:1;padding:10px;border-radius:6px;background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(255,255,255,0.3);font-weight:bold;cursor:pointer;">
+                            🏠 Stay Here
+                        </button>
+                    </div>
+                `;
+                form.style.display = 'none';
+                form.insertAdjacentElement('afterend', resultDiv);
+            } else {
+                const errMsg = data.error || 'Booking failed.';
+                const resultDiv = document.createElement('div');
+                resultDiv.id = 'br-' + formId;
+                resultDiv.className = 'booking-result';
+                resultDiv.innerHTML = `
+                    <div style="margin-top:10px; padding:12px; border-radius:6px; background:rgba(255,77,77,0.2); color:#ff4d4d; border:1px solid #ff4d4d; font-weight:bold; text-align:center;">
+                        ⚠️ ${errMsg}
+                    </div>
+                    <button onclick="${restoreForm.trim()}" style="width:100%;margin-top:8px;padding:8px;border-radius:6px;background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(255,255,255,0.3);font-weight:bold;cursor:pointer;">
+                        🔄 Try Again
+                    </button>
+                `;
+                form.style.display = 'none';
+                form.insertAdjacentElement('afterend', resultDiv);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            if (submitBtn) { submitBtn.innerHTML = originalText; submitBtn.disabled = false; }
+        });
+    }
+});
+
+// Handle browser back/forward buttons
+window.addEventListener('popstate', function() {
+    location.reload();
+});
+</script>
+
+{% endblock %}

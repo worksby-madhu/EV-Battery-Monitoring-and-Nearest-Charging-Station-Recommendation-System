@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.station{
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(15px);
+    padding:35px; /* Increased from 25px */
+    margin-bottom:25px;
+    border-radius:20px;
+    box-shadow:0 12px 40px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: transform 0.2s;
+}
+
+.station:hover {
+    transform: translateY(-5px);
+    border-color: rgba(0,255,136,0.3);
+}
+
+.station h3 {
+    margin-top: 0;
+    color: #00ff88;
+    font-size: 26px; /* Increased from default */
+}
+
+.details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin: 20px 0;
+    font-size: 17px; /* Increased from 14px */
+    color: #ccc;
+}
+
+.details strong {
+    color: white;
+}
+
+a.nav-link {
+    display: inline-block;
+    padding: 12px 25px;
+    background: linear-gradient(to right, #00f260, #0575e6);
+    border-radius: 10px;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    margin-top: 15px;
+    font-size: 17px;
+}
+</style>
+
+<h2>⚡ Top Recommended Charging Stations</h2>
+
+{% if location_selected %}
+    <p style="color: #888;">Showing recommendations for: <strong style="color: white;">{{ city }}</strong></p>
+
+    {% for score, distance, station in recommended_stations %}
+    <div class="station">
+        <h3>{{ station.name }}</h3>
+        <div class="details">
+            <div><strong>Distance:</strong> {{ distance|floatformat:2 }} km</div>
+            <div><strong>Power:</strong> {{ station.power_kw }} kW</div>
+            <div><strong>Available Slots:</strong> {{ station.available_slots }}</div>
+            <div><strong>Queue Length:</strong> {{ station.queue_length }}</div>
+        </div>
+        <a href="{% url 'navigation' %}?lat={{ user_lat }}&lon={{ user_lon }}&dest_lat={{ station.lat }}&dest_lon={{ station.lon }}&dest_name={{ station.name|urlencode }}&show_route=true" class="nav-link">
+            🗺️ Open on Map
+        </a>
+    </div>
+    {% empty %}
+    <p style="padding: 30px; background: rgba(255,255,255,0.05); border-radius: 12px; text-align: center; color: #888;">
+        No recommendations found for this location.
+    </p>
+    {% endfor %}
+{% else %}
+    <div style="padding: 40px; background: rgba(255,255,255,0.05); border-radius: 20px; text-align: center; border: 1px dashed rgba(255,255,255,0.2);">
+        <h3 style="color: #00ff88; margin-bottom: 15px;">📍 No Location Selected</h3>
+        <p style="color: #ccc; font-size: 18px; margin-bottom: 25px;">
+            Please select your current location or city on the Dashboard to get personalized charging recommendations tailored for you.
+        </p>
+        <a href="{% url 'dashboard' %}" class="nav-link" style="margin-top: 0;">🏠 Go to Dashboard</a>
+    </div>
+{% endif %}
+{% endblock %}

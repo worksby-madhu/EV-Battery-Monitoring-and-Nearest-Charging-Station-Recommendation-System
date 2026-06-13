@@ -1,0 +1,170 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Platform Analytics{% endblock %}
+
+{% block extra_css %}
+        /* Analytics Section */
+        .analytics-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        @media(max-width: 900px) {
+            .analytics-section { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 25px;
+        }
+        .panel h3 {
+            margin-top: 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            color: #00f260;
+            font-weight: 500;
+        }
+
+        /* Bar Chart styles */
+        .chart-row {
+            margin-bottom: 20px;
+        }
+        .chart-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .chart-bar-bg {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .chart-bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 1s ease-in-out;
+        }
+        .fill-bike { background: linear-gradient(to right, #00c6ff, #0072ff); }
+        .fill-car { background: linear-gradient(to right, #f12711, #f5af19); }
+
+        /* Table styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        th {
+            color: #aaa;
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+{% endblock %}
+
+{% block content %}
+        <div class="header">
+            <h1>Platform Analytics</h1>
+            <div style="font-size: 14px; color: #aaa;">Admin Logged In &bull; {{ request.user.username }}</div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="stats-grid">
+            <a href="{% url 'admin_users' %}" style="text-decoration: none; color: inherit;">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Total Users</h3>
+                        <p class="value">{{ total_users }}</p>
+                    </div>
+                    <div class="stat-icon" style="color: #00f260;">👥</div>
+                </div>
+            </a>
+            <a href="{% url 'admin_vehicles' %}" style="text-decoration: none; color: inherit;">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Registered Vehicles</h3>
+                        <p class="value">{{ total_vehicles }}</p>
+                    </div>
+                    <div class="stat-icon" style="color: #00c6ff;">🚗</div>
+                </div>
+            </a>
+            <a href="{% url 'admin_bookings' %}" style="text-decoration: none; color: inherit;">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <h3>Slot Bookings</h3>
+                        <p class="value">{{ total_bookings }}</p>
+                    </div>
+                    <div class="stat-icon" style="color: #f5af19;">📅</div>
+                </div>
+            </a>
+        </div>
+
+        <div class="analytics-section">
+            <!-- Vehicle Distribution Chart -->
+            <div class="panel">
+                <h3>Vehicle Distribution</h3>
+                
+                <div class="chart-row">
+                    <div class="chart-label">
+                        <span>Electric Bikes</span>
+                        <span>{{ bike_count }}</span>
+                    </div>
+                    <div class="chart-bar-bg">
+                        <!-- We use an inline style based on logic to render width proportional to total_vehicles -->
+                        <div class="chart-bar-fill fill-bike" style="width: calc({{ bike_count }} / ({{ total_vehicles }} + 0.001) * 100%);"></div>
+                    </div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="chart-label">
+                        <span>Electric Cars</span>
+                        <span>{{ car_count }}</span>
+                    </div>
+                    <div class="chart-bar-bg">
+                        <div class="chart-bar-fill fill-car" style="width: calc({{ car_count }} / ({{ total_vehicles }} + 0.001) * 100%);"></div>
+                    </div>
+                </div>
+                
+                <p style="color: #888; font-size: 13px; margin-top: 25px;">Data represents actively registered vehicles categorised into bikes vs cars across the EV platform.</p>
+            </div>
+
+            <!-- Recent Users Table -->
+            <div class="panel">
+                <h3>Recently Added Users</h3>
+                {% if recent_users %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Date Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in recent_users %}
+                        <tr>
+                            <td>{{ u.username }}</td>
+                            <td>{{ u.date_joined|date:"M d, Y" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="color: #888; text-align: center; margin-top: 30px;">No users found.</p>
+                {% endif %}
+            </div>
+        </div>
+{% endblock %}

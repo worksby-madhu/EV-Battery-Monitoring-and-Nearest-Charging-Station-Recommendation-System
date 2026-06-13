@@ -1,0 +1,93 @@
+{% extends request.user.is_superuser|yesno:"admin_base.html,base.html" %}
+
+{% block content %}
+<style>
+    .card-panel {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 40px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        max-width: 700px;
+        margin: 20px auto;
+        backdrop-filter: blur(10px);
+    }
+    .form-group {
+        margin-bottom: 25px;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 10px;
+        color: #00f260;
+        font-weight: 600;
+        font-size: 16px;
+    }
+    .form-group input {
+        width: 100%;
+        padding: 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.1);
+        background: rgba(255, 255, 255, 0.95);
+        color: #333;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+    .btn-submit {
+        padding: 14px 40px;
+        background: linear-gradient(to right, #00f260, #0575e6);
+        border: none;
+        border-radius: 10px;
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 18px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 242, 96, 0.3);
+    }
+    .back-link {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: #aaa;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.2s;
+    }
+    .back-link:hover {
+        color: white;
+    }
+</style>
+
+<div style="padding: 20px;">
+    <h2 style="color: white; margin-bottom: 10px;">🚗 Edit Vehicle Details</h2>
+    <p style="color: #aaa; margin-bottom: 30px;">Updating specifications for: <strong style="color: #00f260;">{{ v.vehicle_id }}</strong></p>
+    
+    <a href="{% if request.user.is_superuser %}{% url 'admin_vehicles' %}{% else %}{% url 'vehicles' %}{% endif %}" class="back-link">⬅ Back to Vehicle Fleet</a>
+
+    <div class="card-panel">
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Vehicle Identification Number (ID)</label>
+                <input type="text" name="vehicle_id" value="{{ v.vehicle_id }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Vehicle Model / Type</label>
+                <input type="text" name="vehicle_type" value="{{ v.vehicle_type }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Total Battery Capacity (kWh)</label>
+                <input type="number" step="0.1" name="battery_capacity" value="{{ v.battery_capacity }}" required>
+            </div>
+            
+            <div style="text-align: right; margin-top: 40px;">
+                <button type="submit" class="btn-submit">🔒 Save & Update Vehicle</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

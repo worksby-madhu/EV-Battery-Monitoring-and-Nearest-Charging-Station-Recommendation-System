@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>{% block title %}Admin Panel{% endblock %}</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            background: #0f2027;
+            /* Fallback */
+            background: linear-gradient(to right, #203a43, #0f2027);
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* Sidebar styling */
+        .sidebar {
+            width: 250px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 30px 20px;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            color: #00f260;
+            margin-bottom: 40px;
+            letter-spacing: 1px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #ddd;
+            padding: 15px 20px;
+            text-decoration: none;
+            margin: 8px 0;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: linear-gradient(to right, #00f260, #0575e6);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 242, 96, 0.3);
+            transform: translateX(5px);
+        }
+
+        .logout-btn {
+            margin-top: auto;
+            background: rgba(255, 77, 77, 0.2) !important;
+            color: #ff4d4d !important;
+        }
+
+        .logout-btn:hover {
+            background: #ff4d4d !important;
+            color: white !important;
+            box-shadow: 0 4px 15px rgba(255, 77, 77, 0.4) !important;
+        }
+
+        /* Main content area */
+        .main {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            max-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .stat-info h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-info .value {
+            font-size: 36px;
+            font-weight: bold;
+            margin: 0;
+            color: white;
+        }
+
+        .stat-icon {
+            font-size: 40px;
+            opacity: 0.8;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .panel h3 {
+            margin-top: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            color: #00f260;
+            font-weight: 500;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            color: #aaa;
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-5px);
+        }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>Admin Panel</h2>
+        <a href="{% url 'admin_dashboard' %}"
+            class="{% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">📊 Dashboard
+            Overview</a>
+        <a href="{% url 'admin_users' %}"
+            class="{% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">👥 All Users</a>
+        <a href="{% url 'admin_vehicles' %}"
+            class="{% if request.resolver_match.url_name == 'admin_vehicles' %}active{% endif %}">🚗 All Vehicles</a>
+        <a href="{% url 'admin_bookings' %}"
+            class="{% if request.resolver_match.url_name == 'admin_bookings' %}active{% endif %}">📅 Slot Bookings</a>
+        <a href="{% url 'add_user' %}" class="{% if request.resolver_match.url_name == 'add_user' %}active{% endif %}">➕
+            Add Customer</a>
+        <a href="{% url 'logout' %}" class="logout-btn">🚪 Logout</a>
+    </div>
+
+    <div class="main">
+        {% if messages %}
+        <div style="margin-bottom: 25px;">
+            {% for message in messages %}
+            <div class="alert {{ message.tags }}"
+                style="padding: 15px 25px; border-radius: 10px; margin-bottom: 12px; font-weight: 500; font-size: 15px; display: flex; align-items: center; justify-content: space-between; transition: all 0.5s ease;
+                         {% if message.tags == 'success' %}background: rgba(0, 242, 96, 0.15); border: 1px solid #00f260; color: #00f260;
+                         {% elif message.tags == 'error' %}background: rgba(255, 77, 77, 0.15); border: 1px solid #ff4d4d; color: #ff4d4d;
+                         {% else %}background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255,255,255,0.2); color: white;{% endif %}">
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        <script>
+            setTimeout(function () {
+                var msgs = document.querySelectorAll('.alert');
+                msgs.forEach(function (m) {
+                    m.style.opacity = '0';
+                    m.style.transform = 'translateY(-10px)';
+                    setTimeout(function () { m.remove(); }, 500);
+                });
+            }, 4000);
+        </script>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </div>
+
+</body>
+
+</html>

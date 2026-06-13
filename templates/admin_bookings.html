@@ -1,0 +1,50 @@
+{% extends "admin_base.html" %}
+{% block title %}Slot Bookings{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>All Slot Bookings</h1>
+</div>
+
+<a href="{% url 'admin_dashboard' %}" class="btn-back">⬅ Back to Dashboard</a>
+
+<div class="panel">
+    <h3>Booking History</h3>
+    {% if bookings %}
+    <table>
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Vehicle</th>
+                <th>Station</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in bookings %}
+            <tr>
+                <td>{{ b.user.username }}</td>
+                <td>{{ b.vehicle.vehicle_id }}</td>
+                <td>{{ b.station }}</td>
+                <td>{{ b.slot_date }}</td>
+                <td>{{ b.slot_time }}</td>
+                <td>
+                    {% if b.status == 'BOOKED' %}
+                    <span style="color:#00c6ff;">{{ b.status }}</span>
+                    {% elif b.status == 'CANCELLED' %}
+                    <span style="color:#ff4d4d;">{{ b.status }}</span>
+                    {% else %}
+                    <span style="color:#00f260;">{{ b.status }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #888; text-align: center; margin-top: 30px;">No bookings found.</p>
+    {% endif %}
+</div>
+{% endblock %}

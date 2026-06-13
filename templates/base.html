@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>EV Smart Platform</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            display: flex;
+            background: #0f2027;
+            color: white;
+            font-size: 18px;
+            /* Increased from default */
+        }
+
+        .sidebar {
+            width: 260px;
+            /* Increased from 220px */
+            background: #111;
+            height: 100vh;
+            padding: 25px;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            padding: 15px;
+            text-decoration: none;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-size: 17px;
+            /* Increased size */
+        }
+
+        .sidebar a:hover {
+            background: #2c5364;
+        }
+
+        .main {
+            flex: 1;
+            padding: 30px;
+            position: relative;
+        }
+
+        /* Header Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header-title {
+            flex: 1;
+            text-align: center;
+            font-size: 26px;
+            /* Increased from 22px */
+            font-weight: bold;
+            color: #00ff88;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        .back-btn {
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .profile-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .profile-circle {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00ff88, #00c6ff);
+            color: #0f2027;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .profile-circle:hover {
+            transform: scale(1.05);
+        }
+
+        .profile-dropdown {
+            position: absolute;
+            top: 42px;
+            /* Set to match circle height to avoid gap */
+            right: 0;
+            min-width: 220px;
+            background: #1a1a1a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            z-index: 1000;
+            display: none;
+        }
+
+        /* Bridge gap to maintain hover */
+        .profile-dropdown::before {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: transparent;
+        }
+
+        .profile-container:hover .profile-dropdown {
+            display: block;
+        }
+
+        .profile-dropdown h4 {
+            margin: 0 0 10px 0;
+            color: #00ff88;
+            font-size: 16px;
+        }
+
+        .profile-details {
+            font-size: 15px;
+            /* Increased from 13px */
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .profile-details div {
+            margin-bottom: 5px;
+        }
+
+        .profile-details strong {
+            color: white;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="sidebar">
+
+        <h2>EV System</h2>
+
+        <a href="/dashboard/">🏠 Dashboard</a>
+        <a href="/vehicles/">🚗 My Vehicles</a>
+        <a href="/recommendations/">🤖 Charging AI</a>
+        <a href="/navigation/">🗺️ Navigation</a>
+        <a href="/logout/">🚪 Logout</a>
+
+    </div>
+
+    <div class="main">
+
+        <div class="header">
+            <div style="flex: 1; display: flex; justify-content: flex-start;">
+                {% if request.path != '/dashboard/' and request.path != '/login/' and request.path != '/register/' %}
+                <a href="{% url 'dashboard' %}" class="back-btn">⬅️ Back to Dashboard</a>
+                {% endif %}
+            </div>
+
+            <div class="header-title">⚡ EV Smart Charging Platform</div>
+
+            <div style="flex: 1; display: flex; justify-content: flex-end;">
+                <div class="profile-container">
+                    <div class="profile-circle">
+                        {{ request.user.username|make_list|first|upper }}
+                    </div>
+                    <div class="profile-dropdown">
+                        <h4>User Profile</h4>
+                        <div class="profile-details">
+                            <div><strong>Name:</strong> {{ request.user.username }}</div>
+                            <div><strong>Email:</strong> {{ request.user.email|default:"Not Provided" }}</div>
+                            <div><strong>Phone:</strong> {{ request.user.profile.phone_number|default:"Not Provided" }}
+                            </div>
+                        </div>
+                        <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:10px 0;">
+                        <a href="/logout/"
+                            style="display:block; padding:8px; background:rgba(255,77,77,0.1); border-radius:5px; color:#ff4d4d; text-decoration:none; font-size:13px; font-weight:bold; text-align:center; transition:0.2s;">🚪
+                            Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        {% if messages %}
+        <div style="margin-bottom: 20px;">
+            {% for message in messages %}
+            <div class="message-alert"
+                style="padding: 12px 20px; border-radius: 8px; margin-bottom: 10px; font-weight: bold; font-size: 15px; transition: opacity 0.5s ease;
+                {% if message.tags == 'success' %}background: rgba(0, 255, 136, 0.15); border: 1px solid #00ff88; color: #00ff88;
+                {% elif message.tags == 'error' %}background: rgba(255, 77, 77, 0.15); border: 1px solid #ff4d4d; color: #ff4d4d;
+                {% else %}background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255,255,255,0.3); color: white;{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        <script>
+            // Auto-hide messages after 4 seconds
+            setTimeout(function () {
+                var msgs = document.querySelectorAll('.message-alert');
+                msgs.forEach(function (m) {
+                    m.style.opacity = '0';
+                    setTimeout(function () { m.remove(); }, 500);
+                });
+            }, 4000);
+        </script>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+
+    </div>
+
+</body>
+
+</html>

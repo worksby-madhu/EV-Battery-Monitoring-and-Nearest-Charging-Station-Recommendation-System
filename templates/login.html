@@ -1,0 +1,327 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>EV Battery Monitoring Login</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            height: 100vh;
+            background: url("{% static 'images/EV-background.jpg' %}") no-repeat center center/cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: -1;
+        }
+
+        /* The flip card container */
+        .flip-card {
+            background-color: transparent;
+            width: 380px;
+            height: 480px;
+            perspective: 1000px;
+            transition: height 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .flip-card.flipped {
+            height: 520px;
+        }
+
+        .flip-card.admin-mode {
+            height: 410px;
+        }
+
+        /* This container is needed to position the front and back side */
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        /* Do an horizontal flip when you move the mouse over the flip box container */
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* Position the front and back side */
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 40px 40px;
+            box-sizing: border-box;
+        }
+
+        /* Style the back side */
+        .flip-card-back {
+            transform: rotateY(180deg);
+            padding: 25px 40px;
+        }
+
+        h2 {
+            margin-bottom: 25px;
+            letter-spacing: 1px;
+            margin-top: 0;
+        }
+
+        .role-toggle {
+            display: flex;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 4px;
+        }
+
+        .role-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        .role-btn.active {
+            background: rgba(255, 255, 255, 0.25);
+            font-weight: bold;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+
+        .input-group input::placeholder {
+            color: #ddd;
+        }
+
+        .input-group input:focus {
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(to right, #00f260, #0575e6);
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0, 242, 96, 0.5);
+        }
+
+        .toggle-link {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #add8e6;
+            cursor: pointer;
+            text-decoration: underline;
+            transition: 0.3s;
+        }
+
+        .toggle-link:hover {
+            color: #fff;
+        }
+
+        .error {
+            color: #ff4d4d;
+            background: rgba(255, 77, 77, 0.1);
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .success {
+            color: #00f260;
+            background: rgba(0, 242, 96, 0.1);
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .footer {
+            margin-top: auto;
+            font-size: 12px;
+            opacity: 0.8;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="flip-card {% if show_register %}flipped{% endif %}" id="flipCard">
+        <div class="flip-card-inner">
+            <!-- FRONT: LOGIN -->
+            <div class="flip-card-front">
+                <h2 id="loginTitle">EV Charging Intelligence</h2>
+
+                {% if error %}
+                <div class="error">{{ error }}</div>
+                {% endif %}
+
+                <form method="POST" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="login_type" id="loginType"
+                        value="{% if is_admin_tab %}admin{% else %}user{% endif %}">
+
+                    <div class="role-toggle">
+                        <button type="button" class="role-btn {% if not is_admin_tab %}active{% endif %}" id="btnUser"
+                            onclick="setRole('user')">User</button>
+                        <button type="button" class="role-btn {% if is_admin_tab %}active{% endif %}" id="btnAdmin"
+                            onclick="setRole('admin')">Admin</button>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" name="username" placeholder="Username" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" name="password" placeholder="Password" required>
+                    </div>
+                    <button type="submit" class="action-btn" id="loginBtn">Login</button>
+                </form>
+
+                <div class="toggle-link" id="registerLink" onclick="toggleFlip()"
+                    style="{% if is_admin_tab %}display: none;{% endif %}">New user? Register here</div>
+
+                <div class="footer">
+                    Smart Battery Monitoring & Charging
+                </div>
+            </div>
+
+            <!-- BACK: REGISTER -->
+            <div class="flip-card-back">
+                <h2>Create Account</h2>
+
+                {% if register_error %}
+                <div class="error">{{ register_error }}</div>
+                {% endif %}
+
+                <form method="POST" action="{% url 'register' %}">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <input type="text" name="username" placeholder="Username" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="email" name="email" placeholder="Email" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" name="phone_number" placeholder="Phone Number" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" name="password" placeholder="Password" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" name="confirm" placeholder="Confirm Password" required>
+                    </div>
+                    <button type="submit" class="action-btn"
+                        style="background: linear-gradient(to right, #f12711, #f5af19);">Register</button>
+                </form>
+
+                <div class="toggle-link" onclick="toggleFlip()">Already have an account? Login</div>
+
+                <div class="footer">
+                    Join EV Intelligence today
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleFlip() {
+            const card = document.getElementById('flipCard');
+            card.classList.toggle('flipped');
+        }
+
+        function setRole(role) {
+            document.getElementById('loginType').value = role;
+
+            const btnUser = document.getElementById('btnUser');
+            const btnAdmin = document.getElementById('btnAdmin');
+            const registerLink = document.getElementById('registerLink');
+            const loginTitle = document.getElementById('loginTitle');
+            const loginBtn = document.getElementById('loginBtn');
+
+            const flipCardContainer = document.getElementById('flipCard');
+
+            if (role === 'admin') {
+                flipCardContainer.classList.add('admin-mode');
+                btnAdmin.classList.add('active');
+                btnUser.classList.remove('active');
+                registerLink.style.display = 'none';
+                loginTitle.innerText = 'Admin Portal';
+                loginBtn.style.background = 'linear-gradient(to right, #8e2de2, #4a00e0)';
+            } else {
+                flipCardContainer.classList.remove('admin-mode');
+                btnUser.classList.add('active');
+                btnAdmin.classList.remove('active');
+                registerLink.style.display = 'block';
+                loginTitle.innerText = 'EV Charging Intelligence';
+                loginBtn.style.background = 'linear-gradient(to right, #00f260, #0575e6)';
+            }
+        }
+
+        window.onload = function () {
+            if (document.getElementById('loginType').value === 'admin') {
+                setRole('admin');
+            }
+        }
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,35 @@
+{% extends "admin_base.html" %}
+{% block title %}Edit User - {{ u.username }}{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>Edit User: {{ u.username }}</h1>
+</div>
+
+<a href="{% url 'admin_users' %}" class="btn-back">⬅ Back to User List</a>
+
+<div class="panel">
+    <h3>User Information</h3>
+    <form method="POST">
+        {% csrf_token %}
+        <div style="display: flex; flex-direction: column; gap: 20px; max-width: 600px;">
+            <div>
+                <label style="display:block; margin-bottom:8px; color:#aaa;">Username</label>
+                <input type="text" name="username" value="{{ u.username }}" style="width:100%; padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); color:white; font-size:16px;" required>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:8px; color:#aaa;">Email Address</label>
+                <input type="email" name="email" value="{{ u.email }}" style="width:100%; padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); color:white; font-size:16px;" required>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:8px; color:#aaa;">Phone Number</label>
+                <input type="text" name="phone_number" value="{{ u.profile.phone_number|default:'' }}" style="width:100%; padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); color:white; font-size:16px;">
+            </div>
+            
+            <div style="margin-top:10px;">
+                <button type="submit" style="padding: 12px 30px; background: linear-gradient(to right, #00f260, #0575e6); border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; font-size: 16px; transition: opacity 0.2s;">💾 Save Changes</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
